@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab Regresi Mekatronika</title>
+  <meta name="description" content="Platform interaktif penerapan regresi linear (machine learning dasar) dalam konteks mekatronika." />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232563eb'/%3E%3Cline x1='18' y1='78' x2='82' y2='30' stroke='%23fed7aa' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='62' r='7' fill='white'/%3E%3Ccircle cx='52' cy='50' r='7' fill='white'/%3E%3Ccircle cx='72' cy='38' r='7' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#lab">Langsung ke lab</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Lab Regresi Mekatronika</h1>
+        <p class="tagline">Penerapan Machine Learning Dasar &mdash; Regresi Linear &mdash; dalam Konteks Mekatronika</p>
+      </div>
+      <div class="header-aksi">
+        <nav class="nav" aria-label="Navigasi utama">
+          <a href="#teori">Teori</a>
+          <a href="#lab">Lab</a>
+          <a href="#ekspor">Ekspor</a>
+          <a href="#unggah">Data Sendiri</a>
+        </nav>
+        <button id="btnTema" class="btn btn-tema" type="button" aria-pressed="false">Mode gelap</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== 1. TEORI ==================== -->
+    <section class="card" id="teori">
+      <h2>1. Dasar Teori</h2>
+      <div class="teori-grid">
+        <div class="teori-item">
+          <h3>Machine Learning</h3>
+          <p>Cabang kecerdasan buatan yang membuat sistem <strong>belajar pola dari data</strong>, bukan mengikuti aturan yang diprogram secara eksplisit. Salah satu tugas utamanya adalah <em>regresi</em>: memprediksi nilai kontinu (angka) dari data yang tersedia.</p>
+        </div>
+        <div class="teori-item">
+          <h3>Regresi Linear</h3>
+          <p>Metode paling dasar untuk memodelkan hubungan antara variabel input <b>x</b> dan output <b>y</b> dengan persamaan garis:</p>
+          <p class="rumus-rumus">y = a + b&middot;x</p>
+          <p><b>a</b> = intercept (nilai y ketika x = 0), <b>b</b> = koefisien kemiringan (besarnya perubahan y untuk setiap kenaikan 1 satuan x). Kualitas model diukur dengan <b>R&sup2;</b> (seberapa baik garis menjelaskan data, skala 0&ndash;1) dan <b>RMSE</b> (rata-rata besaran kesalahan prediksi).</p>
+        </div>
+        <div class="teori-item">
+          <h3>Konteks Mekatronika</h3>
+          <p>Banyak sistem mekatronika bersifat linear atau mendekati linear. Contohnya kecepatan motor DC yang hampir proporsional terhadap tegangan rata-ratanya &mdash; dan tegangan rata-rata sinyal PWM ditentukan oleh <b>duty cycle</b>. Regresi linear digunakan untuk kalibrasi sensor, pemodelan sistem, hingga prediksi kondisi alat (predictive maintenance).</p>
+        </div>
+        <div class="teori-item">
+          <h3>Data Latih, Uji &amp; Validasi Silang</h3>
+          <p>Model dilatih dari <b>data latih</b>, lalu diuji pada <b>data uji</b> yang belum pernah dilihat model. Jika hanya menguji pada data latih, model bisa tampak bagus padahal hanya menghafal. <b>Validasi silang K-Fold</b> mengulangi proses latih&ndash;uji sebanyak K kali dengan giliran berbeda, sehingga penilaian kualitas model lebih dapat dipercaya.</p>
+        </div>
+        <div class="teori-item">
+          <h3>Residu &amp; Keterbatasan Model</h3>
+          <p><b>Residu</b> = nilai aktual &minus; nilai prediksi. Grafik residu membantu melihat apakah model cukup baik: residu yang tersebar acak di sekitar garis nol itu baik, sedangkan pola melengkung menandakan hubungan sebenarnya bukan garis lurus. Korelasi kuat juga <strong>belum berarti sebab-akibat</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LAB ==================== -->
+    <section class="card" id="lab">
+      <h2>2. Lab Interaktif: Duty Cycle PWM &rarr; Kecepatan Motor DC</h2>
+      <p><span id="datasetBadge" class="badge">Dataset: data simulasi</span></p>
+      <p id="datasetInfo" class="catatan"></p>
+
+      <div class="statistik-grid" aria-label="Ringkasan statistik dataset">
+        <div class="mini-card">
+          <span class="metric-label" id="statistikXLabel">Statistik input (x)</span>
+          <span id="statistikX" class="mini-value">&mdash;</span>
+        </div>
+        <div class="mini-card">
+          <span class="metric-label" id="statistikYLabel">Statistik output (y)</span>
+          <span id="statistikY" class="mini-value">&mdash;</span>
+        </div>
+        <div class="mini-card">
+          <span class="metric-label">Korelasi Pearson (r)</span>
+          <span id="korelasiText" class="mini-value">&mdash;</span>
+          <span id="korelasiInterp" class="metric-catatan"></span>
+        </div>
+      </div>
+
+      <ol class="langkah">
+        <li>Atur porsi data latih, metode pemisahan, dan seed (sisanya otomatis menjadi data uji).</li>
+        <li>Klik <b>Latih Model</b> &mdash; model belajar mencari garis terbaik dari data latih, lalu diuji dan divalidasi silang.</li>
+        <li>Baca persamaan regresi, metrik latih vs uji, validasi silang, dan grafik residu.</li>
+        <li>Geser slider <b>Uji Prediksi</b> untuk mencoba model pada nilai input baru, atau prediksi beberapa nilai sekaligus.</li>
+        <li>Unduh dataset, hasil prediksi, grafik, atau laporan di bagian <b>Ekspor</b>.</li>
+      </ol>
+
+      <details class="panel-simulasi">
+        <summary>Atur dataset simulasi (opsional)</summary>
+        <div class="kontrol-grid">
+          <div class="field">
+            <label for="jumlahSimulasi">Jumlah data: <span id="jumlahSimulasiLabel">60</span></label>
+            <input type="range" id="jumlahSimulasi" min="20" max="200" step="5" value="60" />
+          </div>
+          <div class="field">
+            <label for="noiseSimulasi">Skala noise: <span id="noiseSimulasiLabel">140</span></label>
+            <input type="range" id="noiseSimulasi" min="0" max="300" step="10" value="140" />
+          </div>
+          <div class="field">
+            <label for="seedSimulasi">Seed simulasi</label>
+            <input type="number" id="seedSimulasi" value="42" step="1" />
+          </div>
+          <div class="field">
+            <label for="bentukSimulasi">Bentuk hubungan</label>
+            <select id="bentukSimulasi">
+              <option value="linear">Lurus (linear)</option>
+              <option value="melengkung">Melengkung (non-linear)</option>
+            </select>
+          </div>
+        </div>
+        <p class="catatan">Coba bentuk <b>melengkung</b> atau noise besar, lalu amati bagaimana R&sup2; turun dan pola residu terbentuk &mdash; itu cara melihat keterbatasan regresi linear.</p>
+        <button id="btnSimulasiBaru" class="btn btn-kecil" type="button">Buat ulang dataset simulasi</button>
+      </details>
+
+      <div class="kontrol kontrol-grid">
+        <div class="field field-lebar">
+          <label for="splitRange">Porsi data latih: <span id="splitLabel">80%</span></label>
+          <input type="range" id="splitRange" min="50" max="90" step="5" value="80" />
+        </div>
+        <div class="field">
+          <label for="metodePisah">Metode pemisahan</label>
+          <select id="metodePisah">
+            <option value="acak">Acak (ber-seed)</option>
+            <option value="selang">Selang-seling terurut</option>
+            <option value="urut">Berurutan sesuai urutan x</option>
+          </select>
+        </div>
+        <div class="field field-kecil">
+          <label for="seedPisah">Seed acak</label>
+          <div class="field-sejajar">
+            <input type="number" id="seedPisah" value="42" step="1" />
+            <button id="btnSeedAcak" class="btn btn-kecil btn-rapat" type="button" title="Isi seed acak baru">Acak</button>
+          </div>
+        </div>
+        <div class="field field-kecil">
+          <label for="selectKFold">Validasi silang (K)</label>
+          <select id="selectKFold">
+            <option value="3">3-Fold</option>
+            <option value="5" selected>5-Fold</option>
+            <option value="10">10-Fold</option>
+          </select>
+        </div>
+        <label class="chk-garis" for="chkGaris">
+          <input type="checkbox" id="chkGaris" checked /> Tampilkan garis regresi
+        </label>
+        <button id="btnLatih" class="btn btn-utama" type="button">Latih Model</button>
+      </div>
+      <p id="labPesan" class="catatan" role="status" aria-live="polite"></p>
+
+      <div id="hasilPanel" class="hasil" hidden aria-live="polite">
+        <div class="hasil-grid">
+          <div class="metric-card besar">
+            <span class="metric-label">Persamaan Regresi</span>
+            <span id="rumusText" class="metric-value"></span>
+            <span id="interpretasiText" class="metric-catatan"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">R&sup2; (data uji)</span>
+            <span id="r2Text" class="metric-value"></span>
+            <span id="r2Interp" class="metric-catatan"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">RMSE (data uji)</span>
+            <span id="rmseText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">MAE (data uji)</span>
+            <span id="maeText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">R&sup2; (data latih)</span>
+            <span id="r2LatihText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">RMSE (data latih)</span>
+            <span id="rmseLatihText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">MAE (data latih)</span>
+            <span id="maeLatihText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Bias (rata-rata residu uji)</span>
+            <span id="biasText" class="metric-value"></span>
+            <span id="biasInterp" class="metric-catatan"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Error Terbesar (uji)</span>
+            <span id="errorMaksText" class="metric-value"></span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Data Latih / Uji</span>
+            <span id="jumlahText" class="metric-value"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="panelCV" class="cv-panel" hidden>
+        <h3>Validasi Silang (K-Fold)</h3>
+        <p id="cvText" class="catatan"></p>
+        <p id="cvRataText" class="cv-rata"></p>
+        <div class="tabel-wrap tabel-kecil">
+          <table>
+            <thead><tr><th>Lipatan (fold)</th><th>R&sup2;</th><th>RMSE</th><th>MAE</th></tr></thead>
+            <tbody id="cvBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>Grafik Data &amp; Garis Regresi</h3>
+      <div class="chart-wrap">
+        <canvas id="chartData" role="img" aria-label="Grafik sebaran data dan garis regresi"></canvas>
+      </div>
+      <div class="aksi-baris">
+        <button id="btnUnduhChart" class="btn btn-kecil" type="button">Unduh grafik (PNG)</button>
+      </div>
+
+      <h3>Grafik Residu</h3>
+      <p class="catatan">Residu = aktual &minus; prediksi, digambar terhadap nilai prediksi. Titik yang menyebar acak di sekitar garis 0 menandakan model cocok; pola tertentu (mis. melengkung) menandakan ada struktur yang belum ditangkap model.</p>
+      <p id="residuPesan" class="catatan">Latih model terlebih dahulu untuk melihat grafik residu.</p>
+      <div class="chart-wrap chart-residu-wrap">
+        <canvas id="chartResidu" role="img" aria-label="Grafik residu terhadap nilai prediksi"></canvas>
+      </div>
+
+      <div class="prediksi">
+        <h3>Uji Prediksi</h3>
+        <p id="prediksiCatatan" class="catatan">Latih model terlebih dahulu untuk mengaktifkan prediksi.</p>
+        <div class="prediksi-kontrol">
+          <div class="prediksi-slider">
+            <label for="prediksiSlider"><span id="prediksiNamaLabel">Duty Cycle (%)</span>: <span id="prediksiSliderLabel">50</span></label>
+            <input type="range" id="prediksiSlider" min="0" max="100" step="0.5" value="50" />
+          </div>
+          <div class="prediksi-input">
+            <label for="prediksiInput">atau ketik nilai:</label>
+            <input type="number" id="prediksiInput" value="50" step="0.5" />
+          </div>
+        </div>
+        <p id="prediksiHasil" class="prediksi-hasil" hidden role="status" aria-live="polite"></p>
+        <p id="prediksiPeringatan" class="peringatan" hidden></p>
+
+        <h3>Prediksi untuk Banyak Nilai Sekaligus</h3>
+        <label for="batchInput">Masukkan daftar nilai input, pisahkan dengan koma, spasi, atau baris baru:</label>
+        <textarea id="batchInput" rows="3" placeholder="Contoh: 30, 50, 70, 90"></textarea>
+        <div class="aksi-baris">
+          <button id="btnPrediksiBatch" class="btn btn-kecil" type="button">Hitung prediksi batch</button>
+          <button id="btnUnduhBatch" class="btn btn-kecil" type="button" hidden>Unduh hasil batch (CSV)</button>
+        </div>
+        <p id="batchPesan" class="catatan" role="status" aria-live="polite"></p>
+        <div id="panelBatch" class="tabel-wrap tabel-kecil" hidden>
+          <table>
+            <thead><tr><th id="thBatchX">Nilai input</th><th>Hasil prediksi</th><th>Keterangan</th></tr></thead>
+            <tbody id="batchBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>Data</h3>
+      <div class="aksi-baris">
+        <label for="filterData">Tampilkan:</label>
+        <select id="filterData">
+          <option value="semua">Semua data</option>
+          <option value="latih">Hanya data latih</option>
+          <option value="uji">Hanya data uji</option>
+        </select>
+        <span id="jumlahBarisText" class="catatan"></span>
+      </div>
+      <div class="tabel-wrap">
+        <table>
+          <thead>
+            <tr><th id="thX">Duty Cycle (%)</th><th id="thY">Kecepatan (RPM)</th><th>Prediksi</th><th>Residu</th><th>Jenis</th></tr>
+          </thead>
+          <tbody id="tabelBody"></tbody>
+        </table>
+      </div>
+      <p class="catatan">Baris dengan <b>error terbesar pada data uji</b> ditandai khusus setelah model dilatih.</p>
+    </section>
+
+    <!-- ==================== 3. EKSPOR ==================== -->
+    <section class="card" id="ekspor">
+      <h2>3. Ekspor Hasil</h2>
+      <p>Unduh dataset yang sedang dipakai, hasil prediksi untuk seluruh data, atau laporan ringkas model untuk ditempel ke laporan praktikum. Semua dibuat langsung di browser.</p>
+      <div class="ekspor-actions">
+        <button id="btnUnduhDataset" class="btn btn-kecil" type="button">Unduh dataset (CSV)</button>
+        <button id="btnUnduhPrediksi" class="btn btn-kecil" type="button" disabled>Unduh hasil prediksi (CSV)</button>
+        <button id="btnUnduhLaporan" class="btn btn-kecil" type="button" disabled>Unduh laporan model (TXT)</button>
+        <button id="btnSalinLaporan" class="btn btn-kecil" type="button" disabled>Salin laporan model</button>
+      </div>
+      <p id="eksporPesan" class="catatan" role="status" aria-live="polite"></p>
+      <p class="catatan">Tombol hasil prediksi dan laporan aktif setelah model dilatih.</p>
+    </section>
+
+    <!-- ==================== 4. UNGGAH DATA ==================== -->
+    <section class="card" id="unggah">
+      <h2>4. Coba dengan Datasetmu Sendiri</h2>
+      <p>Unggah file <b>CSV</b> berisi dua kolom angka: kolom pertama = variabel input (x), kolom kedua = variabel output (y). Baris pertama boleh berupa judul kolom (judul itu akan dipakai sebagai nama variabel). Pemisah boleh koma, titik-koma, atau tab; desimal boleh titik atau, bila pemisahnya titik-koma/tab, koma (seperti format Excel Indonesia).</p>
+      <p class="catatan">Contoh isi file:</p>
+      <pre class="contoh-csv">duty_cycle,rpm
+20,560
+40,1150
+60,1730
+80,2320
+100,2900</pre>
+      <div id="zonaUnggah" class="zona-unggah" tabindex="0" role="button" aria-label="Seret file CSV ke sini atau klik untuk memilih file">
+        <p><strong>Seret &amp; letakkan file CSV di sini</strong>, atau klik untuk memilih file.</p>
+        <p class="catatan">Maksimal 2 MB dan 5.000 baris data; minimal 10 baris angka.</p>
+      </div>
+      <input type="file" id="fileInput" accept=".csv,text/csv" />
+      <div class="aksi-baris">
+        <button id="btnUnduhTemplate" class="btn btn-kecil" type="button">Unduh contoh/template CSV</button>
+        <button id="btnReset" class="btn btn-kecil" type="button" hidden>Kembali ke data simulasi</button>
+      </div>
+      <p id="uploadPesan" class="catatan" role="status" aria-live="polite"></p>
+
+      <h3>Atau Tempel Data Langsung</h3>
+      <label for="tempelData">Tempel data CSV di sini (dua kolom, minimal 10 baris):</label>
+      <textarea id="tempelData" rows="4" placeholder="duty_cycle,rpm&#10;20,560&#10;40,1150"></textarea>
+      <div class="aksi-baris">
+        <button id="btnTempel" class="btn btn-kecil" type="button">Pakai data tempelan</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Lab Regresi Mekatronika &mdash; media pembelajaran interaktif. Dataset demo adalah <b>data simulasi</b>, bukan hasil pengukuran nyata. Semua komputasi regresi dilakukan langsung di browser (tanpa server).</p>
+    </div>
+  </footer>
+
+  <script src="js/regression.js"></script>
+  <script src="js/dataset.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
